@@ -13,12 +13,13 @@ Currently covers Prometheus + Grafana, with more observability tools planned (e.
 | [n8n Durable Scheduler](dashboards/grafana/n8n-scheduler/) | Queue depth, scheduling lag, dispatch throughput, retries, dead-letters, and owner reconciliation, with a per-main breakdown | ![n8n Durable Scheduler](dashboards/grafana/n8n-scheduler/n8n-scheduler-screenshot.png) |
 | [n8n Poll Triggers](dashboards/grafana/n8n-poll-triggers/) | Poll tick throughput, duration, error kinds, overlap and duplicate-risk signals, and cursor commit health, with a per-node-type breakdown | ![n8n Poll Triggers](dashboards/grafana/n8n-poll-triggers/n8n-poll-triggers-screenshot.png) |
 | [n8n System Tasks](dashboards/grafana/n8n-system-tasks/) | Late, unscheduled and failing tasks at a glance, with one row per task for n8n's own background tasks | ![n8n System Tasks](dashboards/grafana/n8n-system-tasks/n8n-system-tasks-screenshot.png) |
+| [n8n Audit Events](dashboards/grafana/n8n-audit-events/) | Who did what, from n8n's audit log stream in Loki: logins, workflow and credential changes, MCP calls and a raw event tail | ![n8n Audit Events](dashboards/grafana/n8n-audit-events/n8n-audit-events-screenshot.png) |
 
 Each dashboard folder contains the Grafana JSON file and a README with import instructions and the required n8n environment variables.
 
 ## Local development
 
-The [`local-dev/`](local-dev/) directory contains a Docker Compose stack that spins up Prometheus and Grafana locally, with the dashboards above auto-loaded and live-reloaded.
+The [`local-dev/`](local-dev/) directory contains a Docker Compose stack that spins up Prometheus and Grafana locally, with the dashboards above auto-loaded and live-reloaded. The Audit Events dashboard reads Loki, which this stack does not include, so it loads but stays empty.
 
 ### Prerequisites
 
