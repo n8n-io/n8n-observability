@@ -13,6 +13,10 @@ Currently covers Prometheus + Grafana, with more observability tools planned (e.
 | [n8n Durable Scheduler](dashboards/grafana/n8n-scheduler/) | Queue depth, scheduling lag, dispatch throughput, retries, dead-letters, and owner reconciliation, with a per-main breakdown | ![n8n Durable Scheduler](dashboards/grafana/n8n-scheduler/n8n-scheduler-screenshot.png) |
 | [n8n Poll Triggers](dashboards/grafana/n8n-poll-triggers/) | Poll tick throughput, duration, error kinds, overlap and duplicate-risk signals, and cursor commit health, with a per-node-type breakdown | ![n8n Poll Triggers](dashboards/grafana/n8n-poll-triggers/n8n-poll-triggers-screenshot.png) |
 | [n8n System Tasks](dashboards/grafana/n8n-system-tasks/) | Late, unscheduled and failing tasks at a glance, with one row per task for n8n's own background tasks | ![n8n System Tasks](dashboards/grafana/n8n-system-tasks/n8n-system-tasks-screenshot.png) |
+| [n8n Database & Pooling](dashboards/grafana/n8n-database/) | Postgres transactions, connections, pool saturation, PgBouncer waits, cache hit ratio, deadlocks and dead tuples | ![n8n Database & Pooling](dashboards/grafana/n8n-database/n8n-database-screenshot.png) |
+| [n8n Execution Data & S3 Offload](dashboards/grafana/n8n-execution-data/) | Execution data storage mode, write and read latency, payload size, write failures and unreadable bundles | ![n8n Execution Data & S3 Offload](dashboards/grafana/n8n-execution-data/n8n-execution-data-screenshot.png) |
+| [n8n Queue & Workers](dashboards/grafana/n8n-queue/) | Bull queue depth by state, failed jobs, completions, worker replicas and restarts, and Redis throughput | ![n8n Queue & Workers](dashboards/grafana/n8n-queue/n8n-queue-screenshot.png) |
+| [n8n Pod & Node Saturation](dashboards/grafana/n8n-saturation/) | Event-loop lag, heap, CPU and throttling, memory, OOM kills, restarts, autoscaler replicas and node CPU | ![n8n Pod & Node Saturation](dashboards/grafana/n8n-saturation/n8n-saturation-screenshot.png) |
 
 Each dashboard folder contains the Grafana JSON file and a README with import instructions and the required n8n environment variables.
 
