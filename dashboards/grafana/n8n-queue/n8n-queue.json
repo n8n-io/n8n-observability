@@ -1,0 +1,543 @@
+{
+  "annotations": {
+    "list": []
+  },
+  "description": "Queue and worker health: Bull queue depth by state, failed jobs, completions per second, worker replicas and restarts, and Redis throughput. Datasource, environment, cluster, n8n scrape job and namespace are template variables, so this file imports unchanged onto any Grafana. Queue depth is read from Redis, because n8n's own queue metrics report nothing on multi-main queue mode.",
+  "editable": true,
+  "graphTooltip": 1,
+  "panels": [
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds}"
+      },
+      "description": "Monotonic growth for 2 minutes = ingestion outrunning completion. Intervene.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 8,
+            "lineWidth": 1,
+            "showPoints": "never"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 0
+      },
+      "id": 22,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds}"
+          },
+          "expr": "sum by (environment, cluster) (redis_key_size{environment=~\"$environment\",cluster=~\"$cluster\",key=~\"bull:jobs:(wait|active|delayed)\"}) or sum by (environment, cluster) ((redis_up{environment=~\"$environment\",cluster=~\"$cluster\"} == 1) * 0)",
+          "legendFormat": "{{environment}} / {{cluster}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Bull queue depth (wait+active+delayed)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds}"
+      },
+      "description": "Redis key length (list length or set size) for each Bull queue key (wait, active, delayed, failed, ...). Shows which state the backlog is in.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 8,
+            "lineWidth": 1,
+            "showPoints": "never"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 0
+      },
+      "id": 23,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds}"
+          },
+          "expr": "redis_key_size{environment=~\"$environment\",cluster=~\"$cluster\",key=~\"bull:jobs:(wait|active|delayed|failed|paused|prioritized|completed)\"}",
+          "legendFormat": "{{environment}} / {{cluster}} · {{key}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Bull queue depth by key",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds}"
+      },
+      "description": "Non-zero and climbing means jobs are failing. Check the failure reason before attributing them to lock stealing.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 8,
+            "lineWidth": 1,
+            "showPoints": "never"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "short",
+          "noValue": "No failed jobs"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 8
+      },
+      "id": 24,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds}"
+          },
+          "expr": "redis_key_size{environment=~\"$environment\",cluster=~\"$cluster\",key=\"bull:jobs:failed\"}",
+          "legendFormat": "{{environment}} / {{cluster}} failed",
+          "refId": "A"
+        }
+      ],
+      "title": "Bull failed jobs",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds}"
+      },
+      "description": "Executions completed per second. Compare with the ingest rate on Traffic & Errors.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 8,
+            "lineWidth": 1,
+            "showPoints": "never"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "reqps"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 8
+      },
+      "id": 25,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds}"
+          },
+          "expr": "sum by (environment, cluster) (rate(n8n_workflow_execution_duration_seconds_count{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"}[5m]))",
+          "legendFormat": "{{environment}} / {{cluster}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Completions per second",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds}"
+      },
+      "description": "Available n8n-worker replicas. Compare with the autoscaler's desired count on Saturation.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 8,
+            "lineWidth": 1,
+            "showPoints": "never"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 16
+      },
+      "id": 26,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds}"
+          },
+          "expr": "kube_deployment_status_replicas_available{environment=~\"$environment\",cluster=~\"$cluster\",namespace=\"$ns\",deployment=~\".*n8n-worker.*\"}",
+          "legendFormat": "{{environment}} / {{cluster}} · {{deployment}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Worker replicas",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds}"
+      },
+      "description": "Any restart during an incident window changes the diagnosis.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 8,
+            "lineWidth": 1,
+            "showPoints": "never"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 16
+      },
+      "id": 27,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds}"
+          },
+          "expr": "sum(increase(kube_pod_container_status_restarts_total{environment=~\"$environment\",cluster=~\"$cluster\",namespace=\"$ns\",pod=~\".*n8n-worker.*\"}[10m])) by (environment, cluster, pod)",
+          "legendFormat": "{{environment}} / {{cluster}} · {{pod}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Worker restarts (10m)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds}"
+      },
+      "description": "Baseline for engine CPU: CPU up while this is flat = connection churn or big payloads, not workload.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 8,
+            "lineWidth": 1,
+            "showPoints": "never"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "ops"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 24
+      },
+      "id": 28,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds}"
+          },
+          "expr": "sum by (environment, cluster) (rate(redis_commands_processed_total{environment=~\"$environment\",cluster=~\"$cluster\"}[5m]))",
+          "legendFormat": "{{environment}} / {{cluster}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Redis commands per second",
+      "type": "timeseries"
+    }
+  ],
+  "refresh": "30s",
+  "schemaVersion": 39,
+  "tags": [
+    "n8n",
+    "queue"
+  ],
+  "templating": {
+    "list": [
+      {
+        "type": "datasource",
+        "name": "ds",
+        "label": "Datasource",
+        "query": "prometheus",
+        "refresh": 1,
+        "hide": 0,
+        "current": {},
+        "options": []
+      },
+      {
+        "type": "query",
+        "name": "environment",
+        "label": "Environment",
+        "hide": 0,
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${ds}"
+        },
+        "query": {
+          "qryType": 1,
+          "query": "label_values(n8n_nodejs_heap_size_used_bytes, environment)",
+          "refId": "environment-variable"
+        },
+        "definition": "label_values(n8n_nodejs_heap_size_used_bytes, environment)",
+        "refresh": 1,
+        "sort": 1,
+        "includeAll": true,
+        "allValue": ".*",
+        "multi": true,
+        "current": {},
+        "options": []
+      },
+      {
+        "type": "query",
+        "name": "cluster",
+        "label": "Cluster",
+        "hide": 0,
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${ds}"
+        },
+        "query": {
+          "qryType": 1,
+          "query": "label_values(n8n_nodejs_heap_size_used_bytes{environment=~\"$environment\"}, cluster)",
+          "refId": "cluster-variable"
+        },
+        "definition": "label_values(n8n_nodejs_heap_size_used_bytes{environment=~\"$environment\"}, cluster)",
+        "refresh": 1,
+        "sort": 1,
+        "includeAll": true,
+        "allValue": ".*",
+        "multi": true,
+        "current": {},
+        "options": []
+      },
+      {
+        "type": "query",
+        "name": "job",
+        "label": "n8n scrape job",
+        "hide": 0,
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${ds}"
+        },
+        "query": {
+          "qryType": 1,
+          "query": "label_values(n8n_nodejs_heap_size_used_bytes{environment=~\"$environment\",cluster=~\"$cluster\"}, job)",
+          "refId": "variable"
+        },
+        "definition": "label_values(n8n_nodejs_heap_size_used_bytes{environment=~\"$environment\",cluster=~\"$cluster\"}, job)",
+        "refresh": 1,
+        "sort": 1,
+        "includeAll": false,
+        "multi": false,
+        "current": {},
+        "options": []
+      },
+      {
+        "type": "query",
+        "name": "ns",
+        "label": "Namespace",
+        "hide": 0,
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${ds}"
+        },
+        "query": {
+          "qryType": 1,
+          "query": "label_values(kube_pod_info{environment=~\"$environment\",cluster=~\"$cluster\",pod=~\"n8n-(main|worker|webhook-processor).*\"}, namespace)",
+          "refId": "variable"
+        },
+        "definition": "label_values(kube_pod_info{environment=~\"$environment\",cluster=~\"$cluster\",pod=~\"n8n-(main|worker|webhook-processor).*\"}, namespace)",
+        "refresh": 1,
+        "sort": 1,
+        "includeAll": false,
+        "multi": false,
+        "current": {},
+        "options": [],
+        "description": "Namespaces where n8n reports metrics."
+      }
+    ]
+  },
+  "time": {
+    "from": "now-3h",
+    "to": "now"
+  },
+  "timezone": "browser",
+  "title": "n8n — Queue & Workers",
+  "uid": "n8n-queue",
+  "version": 1
+}
