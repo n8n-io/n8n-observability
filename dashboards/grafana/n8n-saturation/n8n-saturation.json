@@ -129,7 +129,7 @@
         "type": "prometheus",
         "uid": "${ds}"
       },
-      "description": "V8 heap used per component. The ceiling is the V8 old-space limit (~2GB unless NODE_OPTIONS sets it), not the container memory limit.",
+      "description": "V8 heap bytes used per component, not the headroom left. n8n sets no heap ceiling and Node sizes the default from available memory, so compare it with the pod's memory limit or your own NODE_OPTIONS=--max-old-space-size.",
       "fieldConfig": {
         "defaults": {
           "custom": {
