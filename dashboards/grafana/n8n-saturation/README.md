@@ -50,7 +50,7 @@ Event-loop lag moves before latency does, so start there. Then separate "the pod
 |-------|-------|
 | Event-loop lag p99 by role | Moves before latency does. Climbing on the webhook tier = ingestion-side saturation. |
 | Event-loop lag max by role | Catches single long blocking operations the p99 averages away. |
-| Heap used by role | V8 heap used per component. The ceiling is the V8 old-space limit (~2GB unless NODE_OPTIONS sets it), not the container memory limit. |
+| Heap used by role | V8 heap bytes used per component, not the headroom left. n8n sets no heap ceiling and Node sizes the default from available memory, so compare it with the pod's memory limit or your own `NODE_OPTIONS=--max-old-space-size`. |
 | Pod CPU | CPU cores used per pod. Compare with the pod's CPU limit and request. |
 | CPU throttling ratio | Share of CPU periods in which the pod was throttled (periods-based, because the throttled-seconds counter does not exist on every cluster). Near 0 is healthy; sustained throttling means the CPU limit is too low for the load. |
 | Pod memory working set | Container memory working set per pod. Compare with the memory limit. |
@@ -83,7 +83,7 @@ Queries use the default `n8n_` prefix. Adjust them if you set `N8N_METRICS_PREFI
 - **Pod CPU and Pod memory working set filter `container!=""`.** cAdvisor exports a pod-level aggregate with an empty `container` label next to the per-container series, so an unfiltered query reads about 2x high. The throttling ratio next to it is deliberately unfiltered, because the factor cancels.
 - **CPU throttling ratio is periods-based** (`container_cpu_cfs_throttled_periods_total` over `container_cpu_cfs_periods_total`, only periods that are non-zero). The throttled-seconds counter does not exist on every cluster, for example EKS.
 - **Node CPU falls back to node-exporter** when `node_cpu_usage_seconds_total` (kubelet) is missing for the whole cluster. The fallback is per cluster, not per node: if the kubelet metric exists for only some nodes, the other nodes are not filled in.
-- **Heap uses `max` per environment and component**, not `sum` across replicas, and the ceiling to compare it with is the V8 old-space limit (about 2 GB unless `NODE_OPTIONS` sets it), not the container limit.
+- **Heap uses `max` per environment and component**, not `sum` across replicas, and shows used V8 heap bytes, not the headroom left.
 
 The `by role` splits use a `component` label (`main`, `worker`, `webhook-processor`) on the n8n scrape targets. Add it by relabelling from the pod label `app.kubernetes.io/component`.
 
