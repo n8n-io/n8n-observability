@@ -42,7 +42,7 @@ Three of the flags used here are not on that reference page yet: `N8N_METRICS_IN
 
 ## How to read it
 
-Row 1 is quota-grade: the lifetime statistics gauges (`n8n_production_root_executions` against **Execution quota**). They come from n8n's `workflow_statistics` table through the same query as licence reporting, survive pod restarts and follow n8n's root-execution rule: production, root executions only (no sub-workflows, no manual runs, no error-workflow runs). Every pod reports the same value, so the queries use `max()`, never `sum()`.
+Row 1 uses the licence-reporting query, but it is not current-period usage or an invoice figure: the lifetime statistics gauges (`n8n_production_root_executions` against **Execution quota**). They come from n8n's `workflow_statistics` table through the same query as licence reporting, survive pod restarts and follow n8n's root-execution rule: production, root executions only (no sub-workflows, no manual runs, no error-workflow runs). Every pod reports the same value, so the queries use `max()`, never `sum()`. They are lifetime counts, so on an instance older than one contract period they overstate usage.
 
 Row 2 is observed volume from the execution-duration histogram, split by mode and labelled as an estimate. The tables below show the top workflows, the stale active workflows and the zombie workflows.
 
@@ -81,7 +81,7 @@ Queries use the default `n8n_` prefix. Adjust them if you set `N8N_METRICS_PREFI
 
 ## Easy things to get wrong
 
-1. **The lifetime gauges are the only quota-grade numbers.** The runtime counters (histogram, event bus) count what Prometheus observed. They are operational estimates, not billing figures. A figure for a contract period needs a stored baseline outside Grafana.
+1. **The lifetime gauges are the only numbers that use the licence-reporting query.** That does not make them current-period usage or an invoice figure. The runtime counters (histogram, event bus) count what Prometheus observed. They are operational estimates, not billing figures. A figure for a contract period needs a stored baseline outside Grafana.
 2. **n8n's event-bus counters are created on the first event and never start at zero**, so `increase()` alone misses every event before Prometheus first saw the series. Every in-range panel therefore uses `increase()` for series that existed at the start of the range, plus the current value of series born inside it.
 3. **The stale and zombie windows must not exceed Prometheus retention.** The defaults need at least 30 days of retention. With 15 days of retention, for example, a 30-day zombie window over-reports. On an instance younger than the window, every running workflow shows as a zombie.
 4. **Success and failure ratios are capped at 100%.** A run that starts before the window and ends inside it can otherwise push a ratio above 100%.
