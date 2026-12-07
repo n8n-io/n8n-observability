@@ -553,7 +553,7 @@
         "type": "prometheus",
         "uid": "${ds}"
       },
-      "description": "Without NODE_OPTIONS=--max-old-space-size the real ceiling is ~2GB regardless of container memory.",
+      "description": "Used V8 heap bytes, not the headroom left. n8n sets no heap ceiling and Node sizes the default from available memory, so compare it with the pod's memory limit or your own NODE_OPTIONS=--max-old-space-size.",
       "fieldConfig": {
         "defaults": {
           "custom": {

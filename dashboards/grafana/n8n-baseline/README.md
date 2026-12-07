@@ -85,7 +85,7 @@ Queries use the default `n8n_` prefix. Adjust them if you set `N8N_METRICS_PREFI
 ## Easy things to get wrong
 
 - **Queue backlog can be empty when the queue is idle.** It reads `redis_key_size` for `bull:jobs:wait` and `bull:jobs:active` first and falls back to `n8n_scaling_mode_queue_jobs_*`, which n8n does not report in multi-main mode. Bull deletes a Redis list when it is empty, so on an idle multi-main queue neither source has data and the card shows "No queue data (queue empty, or no redis_exporter)". The **Bull queue depth** card on the [Queue & Workers](../n8n-queue/) dashboard shows 0 in that case, as long as Redis is up.
-- **Heap is measured against the V8 old-space ceiling**, not the container limit. Without `NODE_OPTIONS=--max-old-space-size` that ceiling is about 2 GB whatever the container memory.
+- **Heap shows used V8 heap bytes**, not the headroom left. n8n sets no heap ceiling and Node sizes the default from available memory, so compare it with the pod's memory limit or your own `NODE_OPTIONS=--max-old-space-size`.
 - **Rates use a `[5m]` window** because exporters such as redis_exporter and kube-state-metrics are often scraped only every 60 s.
 
 The `by role` splits use a `component` label (`main`, `worker`, `webhook-processor`) on the n8n scrape targets. Add it by relabelling from the pod label `app.kubernetes.io/component`.
