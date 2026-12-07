@@ -81,7 +81,7 @@ Queries use the default `n8n_` prefix. Adjust them if you set `N8N_METRICS_PREFI
 
 ## Easy things to get wrong
 
-1. **The lifetime gauges are the only numbers that use the licence-reporting query.** That does not make them current-period usage or an invoice figure. The runtime counters (histogram, event bus) count what Prometheus observed. They are operational estimates, not billing figures. A figure for a contract period needs a stored baseline outside Grafana.
+1. **The lifetime gauges use the same query as licence reporting.** That does not make them current-period usage or an invoice figure. The runtime counters (histogram, event bus) count what Prometheus observed. They are operational estimates, not billing figures. A figure for a contract period needs a stored baseline outside Grafana.
 2. **n8n's event-bus counters are created on the first event and never start at zero**, so `increase()` alone misses every event before Prometheus first saw the series. Every in-range panel therefore uses `increase()` for series that existed at the start of the range, plus the current value of series born inside it.
 3. **The stale and zombie windows must not exceed Prometheus retention.** The defaults need at least 30 days of retention. With 15 days of retention, for example, a 30-day zombie window over-reports. On an instance younger than the window, every running workflow shows as a zombie.
 4. **Success and failure ratios are capped at 100%.** A run that starts before the window and ends inside it can otherwise push a ratio above 100%.
