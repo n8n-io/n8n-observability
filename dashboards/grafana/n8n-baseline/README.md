@@ -62,7 +62,7 @@ Then check the saturation cards (DB pool, event-loop lag, heap). They move befor
 | DB pool utilisation | Active DB connections / pool max, per component (main, worker, webhook-processor). Sustained near 100% means callers will start queueing; check pool pending. |
 | DB pool requests pending | Callers already queued for a connection. Should be 0. |
 | Event-loop lag p99 | Node.js event-loop lag p99 per component. Sustained high lag means the process is CPU-bound or blocked and webhooks and UI will feel slow. |
-| Heap used | Used V8 heap bytes, not the headroom left. n8n sets no heap ceiling and Node sizes the default from available memory, so compare it with the pod's memory limit or your own `NODE_OPTIONS=--max-old-space-size`. |
+| Heap used | Used V8 heap bytes, not the headroom left. n8n sets no heap ceiling and Node sizes the default from available memory, so compare it with the pod's memory limit or your own `NODE_OPTIONS=--max-old-space-size=4096` (MB). |
 | Pod restarts (1h) | Container restarts per n8n pod in the last hour. Cross-check OOMKilled containers and Event-loop lag. |
 
 ## Variables
@@ -85,7 +85,7 @@ Queries use the default `n8n_` prefix. Adjust them if you set `N8N_METRICS_PREFI
 ## Easy things to get wrong
 
 - **Queue backlog can be empty when the queue is idle.** It reads `redis_key_size` for `bull:jobs:wait` and `bull:jobs:active` first and falls back to `n8n_scaling_mode_queue_jobs_*`, which n8n does not report in multi-main mode. Bull deletes a Redis list when it is empty, so on an idle multi-main queue neither source has data and the card shows "No queue data (queue empty, or no redis_exporter)". The **Bull queue depth** card on the [Queue & Workers](../n8n-queue/) dashboard shows 0 in that case, as long as Redis is up.
-- **Heap shows used V8 heap bytes**, not the headroom left. n8n sets no heap ceiling and Node sizes the default from available memory, so compare it with the pod's memory limit or your own `NODE_OPTIONS=--max-old-space-size`.
+- **Heap shows used V8 heap bytes**, not the headroom left. n8n sets no heap ceiling and Node sizes the default from available memory, so compare it with the pod's memory limit or your own `NODE_OPTIONS=--max-old-space-size=4096` (MB).
 - **Rates use a `[5m]` window** because exporters such as redis_exporter and kube-state-metrics are often scraped only every 60 s.
 
 The `by role` splits use a `component` label (`main`, `worker`, `webhook-processor`) on the n8n scrape targets. Add it by relabelling from the pod label `app.kubernetes.io/component`.

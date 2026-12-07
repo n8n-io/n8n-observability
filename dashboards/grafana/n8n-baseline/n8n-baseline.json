@@ -553,7 +553,7 @@
         "type": "prometheus",
         "uid": "${ds}"
       },
-      "description": "Used V8 heap bytes, not the headroom left. n8n sets no heap ceiling and Node sizes the default from available memory, so compare it with the pod's memory limit or your own NODE_OPTIONS=--max-old-space-size.",
+      "description": "Used V8 heap bytes, not the headroom left. n8n sets no heap ceiling and Node sizes the default from available memory, so compare it with the pod's memory limit or your own NODE_OPTIONS=--max-old-space-size=4096 (MB).",
       "fieldConfig": {
         "defaults": {
           "custom": {
