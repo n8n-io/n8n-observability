@@ -78,7 +78,7 @@ Open **Audit summary** for the volume and the failed logins and email sends in t
 
 ## Variables
 
-- **Loki**: the Loki datasource.
+- **Loki**: the Loki datasource. Grafana preselects the first Loki datasource it finds; with several, pick the one that holds your log-streaming stream, or every panel shows **No data**.
 - **Environment** and **Cluster**: optional labels on the log stream. Leave both on **All** if your streams do not carry them.
 - **Stream selector**: the label matchers of the log-streaming stream, without braces. Change it if your receiver uses other labels.
 
