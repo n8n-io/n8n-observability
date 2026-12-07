@@ -50,7 +50,7 @@ Event-loop lag moves before latency does, so start there. Then separate "the pod
 |-------|-------|
 | Event-loop lag p99 by role | Moves before latency does. Climbing on the webhook tier = ingestion-side saturation. |
 | Event-loop lag max by role | Catches single long blocking operations the p99 averages away. |
-| Heap used by role | V8 heap bytes used per component, not the headroom left. n8n sets no heap ceiling and Node sizes the default from available memory, so compare it with the pod's memory limit or your own `NODE_OPTIONS=--max-old-space-size`. |
+| Heap used by role | V8 heap bytes used per component, not the headroom left. n8n sets no heap ceiling and Node sizes the default from available memory, so compare it with the pod's memory limit or your own `NODE_OPTIONS=--max-old-space-size=4096` (MB). |
 | Pod CPU | CPU cores used per pod. Compare with the pod's CPU limit and request. |
 | CPU throttling ratio | Share of CPU periods in which the pod was throttled (periods-based, because the throttled-seconds counter does not exist on every cluster). Near 0 is healthy; sustained throttling means the CPU limit is too low for the load. |
 | Pod memory working set | Container memory working set per pod. Compare with the memory limit. |
