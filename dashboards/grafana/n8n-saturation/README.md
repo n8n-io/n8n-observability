@@ -56,7 +56,7 @@ Event-loop lag moves before latency does, so start there. Then separate "the pod
 | Pod memory working set | Container memory working set per pod. Compare with the memory limit. |
 | OOMKilled containers | Containers whose last termination reason was OOMKilled. Should show nothing. |
 | Pod restarts (15m) | Container restarts per pod in the last 15 minutes. Cross-check OOMKilled containers and Event-loop lag. |
-| Replicas: available vs autoscaler desired | Desired > available for minutes = scaling is blocked (capacity, quotas, pending pods), or the new pods are not ready yet (a rollout or failing readiness checks). Each autoscaler is labelled with the Deployment it scales, through `kube_horizontalpodautoscaler_info`. |
+| Replicas: available vs autoscaler desired | Desired > available for minutes = scaling is blocked (capacity, quotas, pending pods), or the new pods are not ready yet (a rollout or failing readiness checks). Each desired line is named after its autoscaler (KEDA names them `keda-hpa-<deployment>`). |
 | Node CPU (non-idle) | Separates "pod hit its limit" from "node is full": opposite fixes. |
 | Pod age | Very young pods behave differently under load. |
 
@@ -72,7 +72,7 @@ Event-loop lag moves before latency does, so start there. Then separate "the pod
 | Source | Metrics |
 |--------|---------|
 | n8n | `n8n_nodejs_eventloop_lag_max_seconds`, `n8n_nodejs_eventloop_lag_p99_seconds`, `n8n_nodejs_heap_size_used_bytes` |
-| kube-state-metrics | `kube_deployment_status_replicas_available`, `kube_horizontalpodautoscaler_info`, `kube_horizontalpodautoscaler_status_desired_replicas`, `kube_pod_container_status_last_terminated_reason`, `kube_pod_container_status_restarts_total`, `kube_pod_info`, `kube_pod_start_time` |
+| kube-state-metrics | `kube_deployment_status_replicas_available`, `kube_horizontalpodautoscaler_status_desired_replicas`, `kube_pod_container_status_last_terminated_reason`, `kube_pod_container_status_restarts_total`, `kube_pod_info`, `kube_pod_start_time` |
 | cAdvisor (kubelet) | `container_cpu_cfs_periods_total`, `container_cpu_cfs_throttled_periods_total`, `container_cpu_usage_seconds_total`, `container_memory_working_set_bytes` |
 | node-exporter / kubelet | `node_cpu_seconds_total`, `node_cpu_usage_seconds_total` |
 

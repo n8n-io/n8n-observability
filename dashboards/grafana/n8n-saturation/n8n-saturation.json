@@ -541,8 +541,8 @@
             "type": "prometheus",
             "uid": "${ds}"
           },
-          "expr": "max by (environment, cluster, horizontalpodautoscaler, scaletargetref_name) (kube_horizontalpodautoscaler_status_desired_replicas{environment=~\"$environment\",cluster=~\"$cluster\",namespace=\"$ns\"} * on (environment, cluster, namespace, horizontalpodautoscaler) group_left(scaletargetref_name) kube_horizontalpodautoscaler_info{environment=~\"$environment\",cluster=~\"$cluster\",namespace=\"$ns\",scaletargetref_kind=\"Deployment\"})",
-          "legendFormat": "{{environment}} / {{cluster}} · {{scaletargetref_name}} desired ({{horizontalpodautoscaler}})",
+          "expr": "max by (environment, cluster, horizontalpodautoscaler) (kube_horizontalpodautoscaler_status_desired_replicas{environment=~\"$environment\",cluster=~\"$cluster\",namespace=\"$ns\"})",
+          "legendFormat": "{{environment}} / {{cluster}} · {{horizontalpodautoscaler}} desired",
           "refId": "B"
         }
       ],
