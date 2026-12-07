@@ -42,7 +42,7 @@ Three of the flags used here are not on that reference page yet: `N8N_METRICS_IN
 
 ## How to read it
 
-Row 1 uses the licence-reporting query, but it is not current-period usage or an invoice figure: the lifetime statistics gauges (`n8n_production_root_executions` against **Execution quota**). They come from n8n's `workflow_statistics` table through the same query as licence reporting, survive pod restarts and follow n8n's root-execution rule: production, root executions only (no sub-workflows, no manual runs, no error-workflow runs). Every pod reports the same value, so the queries use `max()`, never `sum()`. They are lifetime counts, so on an instance older than one contract period they overstate usage.
+Row 1 is the lifetime statistics gauges (`n8n_production_root_executions` against **Execution quota**). They come from n8n's `workflow_statistics` table through the same query as licence reporting, but they are not current-period usage or an invoice figure. They survive pod restarts and follow n8n's root-execution rule: production, root executions only (no sub-workflows, no manual runs, no error-workflow runs). Every pod reports the same value, so the queries use `max()`, never `sum()`. They are lifetime counts, so on an instance older than one contract period they overstate usage.
 
 Row 2 is observed volume from the execution-duration histogram, split by mode and labelled as an estimate. The tables below show the top workflows, the stale active workflows and the zombie workflows.
 
