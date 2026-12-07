@@ -50,7 +50,7 @@ Besides n8n, this dashboard reads:
 | Bull queue depth by key | Redis key length (list length or set size) for each Bull queue key (wait, active, delayed, failed, ...). Shows which state the backlog is in. |
 | Bull failed jobs | Non-zero and climbing means jobs are failing. Check the failure reason before attributing them to lock stealing. |
 | Completions per second | Executions completed per second. Compare with the ingest rate on Traffic & Errors. |
-| Worker replicas | Available replicas of the deployments whose name contains `n8n-worker`. Compare with the autoscaler's desired count on Saturation. |
+| Worker replicas | Available replicas of the deployments whose name contains `n8n` followed by `-worker`. Compare with the autoscaler's desired count on Saturation. |
 | Worker restarts (10m) | Any restart during an incident window changes the diagnosis. |
 | Redis commands per second | Baseline for engine CPU: CPU up while this is flat = connection churn or big payloads, not workload. |
 

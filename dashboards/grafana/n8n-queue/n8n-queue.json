@@ -294,7 +294,7 @@
             "type": "prometheus",
             "uid": "${ds}"
           },
-          "expr": "kube_deployment_status_replicas_available{environment=~\"$environment\",cluster=~\"$cluster\",namespace=\"$ns\",deployment=~\".*n8n-worker.*\"}",
+          "expr": "kube_deployment_status_replicas_available{environment=~\"$environment\",cluster=~\"$cluster\",namespace=\"$ns\",deployment=~\".*n8n.*-worker\"}",
           "legendFormat": "{{environment}} / {{cluster}} · {{deployment}}",
           "refId": "A"
         }
@@ -353,7 +353,7 @@
             "type": "prometheus",
             "uid": "${ds}"
           },
-          "expr": "sum(increase(kube_pod_container_status_restarts_total{environment=~\"$environment\",cluster=~\"$cluster\",namespace=\"$ns\",pod=~\".*n8n-worker.*\"}[10m])) by (environment, cluster, pod)",
+          "expr": "sum(increase(kube_pod_container_status_restarts_total{environment=~\"$environment\",cluster=~\"$cluster\",namespace=\"$ns\",pod=~\".*n8n.*-worker-.*\"}[10m])) by (environment, cluster, pod)",
           "legendFormat": "{{environment}} / {{cluster}} · {{pod}}",
           "refId": "A"
         }
