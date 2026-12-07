@@ -62,7 +62,7 @@ Then check the saturation cards (DB pool, event-loop lag, heap). They move befor
 | DB pool utilisation | Active DB connections / pool max, per component (main, worker, webhook-processor). Sustained near 100% means callers will start queueing; check pool pending. |
 | DB pool requests pending | Callers already queued for a connection. Should be 0. |
 | Event-loop lag p99 | Node.js event-loop lag p99 per component. Sustained high lag means the process is CPU-bound or blocked and webhooks and UI will feel slow. |
-| Heap used | Without NODE_OPTIONS=--max-old-space-size the real ceiling is ~2GB regardless of container memory. |
+| Heap used | Used V8 heap bytes, not the headroom left. n8n sets no heap ceiling and Node sizes the default from available memory, so compare it with the pod's memory limit or your own `NODE_OPTIONS=--max-old-space-size`. |
 | Pod restarts (1h) | Container restarts per n8n pod in the last hour. Cross-check OOMKilled containers and Event-loop lag. |
 
 ## Variables
