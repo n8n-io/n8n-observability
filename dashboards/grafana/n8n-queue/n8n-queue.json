@@ -518,10 +518,10 @@
         },
         "query": {
           "qryType": 1,
-          "query": "label_values(kube_pod_info{environment=~\"$environment\",cluster=~\"$cluster\",pod=~\"n8n-(main|worker|webhook-processor).*\"}, namespace)",
+          "query": "label_values(kube_pod_info{environment=~\"$environment\",cluster=~\"$cluster\",pod=~\".*n8n.*-(main|worker|webhook-processor)-.*\"}, namespace)",
           "refId": "variable"
         },
-        "definition": "label_values(kube_pod_info{environment=~\"$environment\",cluster=~\"$cluster\",pod=~\"n8n-(main|worker|webhook-processor).*\"}, namespace)",
+        "definition": "label_values(kube_pod_info{environment=~\"$environment\",cluster=~\"$cluster\",pod=~\".*n8n.*-(main|worker|webhook-processor)-.*\"}, namespace)",
         "refresh": 1,
         "sort": 1,
         "includeAll": false,

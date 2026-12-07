@@ -65,7 +65,7 @@ Event-loop lag moves before latency does, so start there. Then separate "the pod
 - **Datasource**: the Prometheus datasource. Set it first: the other variables resolve from it.
 - **Environment** and **Cluster**: optional. They filter on `environment` and `cluster` labels, for setups that scrape several deployments into one Prometheus. Add those labels to scraped series with target labels or scrape relabelling. Leave both on **All** if your series do not carry them: **All** also matches series without those labels.
 - **n8n scrape job**: the Prometheus `job` of your n8n targets.
-- **Namespace**: the Kubernetes namespace. It is found from the n8n pod names (`n8n-main*`, `n8n-worker*`, `n8n-webhook-processor*`) in `kube_pod_info`, so a differently named pod leaves it empty. The pod, restart and replica cards then cover every workload in that namespace, including the Postgres and Redis pods and any other app in it, so pick the namespace n8n runs in.
+- **Namespace**: the Kubernetes namespace. It is found in `kube_pod_info` from pod names that contain `n8n` and have `-main-`, `-worker-` or `-webhook-processor-` after it. This covers the official Helm chart whatever the release name is (`n8n-main-…`, `prod-n8n-main-…`, `n8n-prod-main-…`). Differently named pods leave it empty. The pod, restart and replica cards then cover every workload in that namespace, including the Postgres and Redis pods and any other app in it, so pick the namespace n8n runs in.
 
 ## Metrics
 
