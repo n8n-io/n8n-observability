@@ -6,9 +6,13 @@ The dashboard has three sections. **n8n connection pool** reads n8n's own metric
 
 ## Screenshots
 
-Captured on a lab cluster with generated webhook traffic from 11 workflows. The three PgBouncer cards show "PgBouncer not deployed" where no PgBouncer exporter exists.
+On Postgres, captured on a lab cluster (queue mode, CloudNativePG) with about an hour of generated webhook traffic. The three PgBouncer cards show "PgBouncer not deployed" where no PgBouncer exporter exists.
 
-![n8n Database & Pooling](n8n-database-screenshot.png)
+![n8n Database & Pooling on Postgres](n8n-database-screenshot.png)
+
+On SQLite, captured on a lab n8n with `DB_TYPE=sqlite` under the same kind of traffic. Only the pool cards have data; the pool acquire latency card is Postgres only, and the Postgres and PgBouncer cards need their exporters.
+
+![n8n Database & Pooling on SQLite](n8n-database-sqlite-screenshot.png)
 
 Hover the ⓘ icon on any card to see what it measures and what to check next:
 
