@@ -1,0 +1,395 @@
+{
+  "annotations": {
+    "list": []
+  },
+  "description": "Which workflows succeed, which are slow, and how much work the instance does: success rate per workflow, the ten slowest workflows by p95, an executions-per-day projection, active workflows and the cache hit ratio. Datasource, environment, cluster and n8n scrape job are template variables, so this file imports unchanged onto any Grafana. It reads only n8n's own metrics.",
+  "editable": true,
+  "graphTooltip": 1,
+  "panels": [
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds}"
+      },
+      "description": "Per workflow ID (same-named workflows stay separate). Only workflows that started in the 5m window are drawn.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 8,
+            "lineWidth": 1,
+            "showPoints": "never"
+          },
+          "max": 1,
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "percentunit"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 0
+      },
+      "id": 63,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds}"
+          },
+          "expr": "clamp_max((sum(rate(n8n_workflow_success_total{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"}[5m])) by (environment, cluster, workflow_id, workflow_name) or sum(rate(n8n_workflow_started_total{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"}[5m])) by (environment, cluster, workflow_id, workflow_name) * 0) / (sum(rate(n8n_workflow_started_total{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"}[5m])) by (environment, cluster, workflow_id, workflow_name) > 0), 1)",
+          "legendFormat": "{{environment}} / {{cluster}} · {{workflow_name}} ({{workflow_id}})",
+          "refId": "A"
+        }
+      ],
+      "title": "Success rate by workflow",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds}"
+      },
+      "description": "Top 10 workflows by p95 execution time. Start here when asking which workflow to optimise first.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 8,
+            "lineWidth": 1,
+            "showPoints": "never"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 0
+      },
+      "id": 64,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds}"
+          },
+          "expr": "topk(10, (histogram_quantile(0.95, sum(rate(n8n_workflow_execution_duration_seconds_bucket{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"}[5m])) by (le, environment, cluster, workflow_id)) > 0) * on(environment, cluster, workflow_id) group_left(workflow_name) topk by (environment, cluster, workflow_id) (1, n8n_workflow_info{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"}))",
+          "legendFormat": "{{environment}} / {{cluster}} · {{workflow_name}} ({{workflow_id}})",
+          "refId": "A"
+        }
+      ],
+      "title": "Slowest workflows p95",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds}"
+      },
+      "description": "5-minute completion rate, averaged over the dashboard range, × 86400.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {},
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 6,
+        "x": 0,
+        "y": 8
+      },
+      "id": 65,
+      "options": {
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "mean"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds}"
+          },
+          "expr": "sum by (environment) (rate(n8n_workflow_execution_duration_seconds_count{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"}[5m])) * 86400",
+          "refId": "A",
+          "legendFormat": "{{environment}}"
+        }
+      ],
+      "title": "Executions/day projection",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds}"
+      },
+      "description": "Active production workflows (registered triggers and webhooks). Correlate a sudden drop with deploys and workflow changes to find the cause.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {},
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 6,
+        "x": 6,
+        "y": 8
+      },
+      "id": 66,
+      "options": {
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds}"
+          },
+          "expr": "max by (environment, cluster) (n8n_active_workflow_count{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"})",
+          "refId": "A",
+          "legendFormat": "{{environment}} / {{cluster}}"
+        }
+      ],
+      "title": "Active production workflows",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds}"
+      },
+      "description": "Share of n8n cache lookups that hit. Compare with the Database dashboard.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 8,
+            "lineWidth": 1,
+            "showPoints": "never"
+          },
+          "max": 1,
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "percentunit"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 8
+      },
+      "id": 67,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds}"
+          },
+          "expr": "sum by (environment) (rate(n8n_cache_hits_total{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"}[5m])) / (sum by (environment) (rate(n8n_cache_hits_total{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"}[5m])) + sum by (environment) (rate(n8n_cache_misses_total{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"}[5m])))",
+          "legendFormat": "{{environment}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Cache hit ratio",
+      "type": "timeseries"
+    }
+  ],
+  "refresh": "30s",
+  "schemaVersion": 39,
+  "tags": [
+    "n8n",
+    "workflows"
+  ],
+  "templating": {
+    "list": [
+      {
+        "type": "datasource",
+        "name": "ds",
+        "label": "Datasource",
+        "query": "prometheus",
+        "refresh": 1,
+        "hide": 0,
+        "current": {},
+        "options": []
+      },
+      {
+        "type": "query",
+        "name": "environment",
+        "label": "Environment",
+        "hide": 0,
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${ds}"
+        },
+        "query": {
+          "qryType": 1,
+          "query": "label_values(n8n_nodejs_heap_size_used_bytes, environment)",
+          "refId": "environment-variable"
+        },
+        "definition": "label_values(n8n_nodejs_heap_size_used_bytes, environment)",
+        "refresh": 1,
+        "sort": 1,
+        "includeAll": true,
+        "allValue": ".*",
+        "multi": true,
+        "current": {},
+        "options": []
+      },
+      {
+        "type": "query",
+        "name": "cluster",
+        "label": "Cluster",
+        "hide": 0,
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${ds}"
+        },
+        "query": {
+          "qryType": 1,
+          "query": "label_values(n8n_nodejs_heap_size_used_bytes{environment=~\"$environment\"}, cluster)",
+          "refId": "cluster-variable"
+        },
+        "definition": "label_values(n8n_nodejs_heap_size_used_bytes{environment=~\"$environment\"}, cluster)",
+        "refresh": 1,
+        "sort": 1,
+        "includeAll": true,
+        "allValue": ".*",
+        "multi": true,
+        "current": {},
+        "options": []
+      },
+      {
+        "type": "query",
+        "name": "job",
+        "label": "n8n scrape job",
+        "hide": 0,
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${ds}"
+        },
+        "query": {
+          "qryType": 1,
+          "query": "label_values(n8n_nodejs_heap_size_used_bytes{environment=~\"$environment\",cluster=~\"$cluster\"}, job)",
+          "refId": "variable"
+        },
+        "definition": "label_values(n8n_nodejs_heap_size_used_bytes{environment=~\"$environment\",cluster=~\"$cluster\"}, job)",
+        "refresh": 1,
+        "sort": 1,
+        "includeAll": false,
+        "multi": false,
+        "current": {},
+        "options": []
+      }
+    ]
+  },
+  "time": {
+    "from": "now-3h",
+    "to": "now"
+  },
+  "timezone": "browser",
+  "title": "n8n — Workflows",
+  "uid": "n8n-workflows",
+  "version": 2
+}

@@ -1,0 +1,1246 @@
+{
+  "id": null,
+  "uid": "n8n-governance",
+  "title": "n8n — Governance & Quota",
+  "description": "Who is using the instance and what is unattended: execution volume against a quota, per-workflow hotspots, stale and zombie active workflows, lifetime instance totals. Prometheus only, no SQL against n8n's tables. Needs N8N_METRICS_INCLUDE_WORKFLOW_STATISTICS, _WORKFLOW_INFO, _MESSAGE_EVENT_BUS_METRICS and the _WORKFLOW_ID_LABEL / _WORKFLOW_NAME_LABEL flags; the 7d / 30d tables need matching Prometheus retention.",
+  "tags": [
+    "n8n",
+    "governance"
+  ],
+  "editable": true,
+  "graphTooltip": 1,
+  "timezone": "utc",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "5m",
+  "time": {
+    "from": "now-30d",
+    "to": "now"
+  },
+  "timepicker": {},
+  "templating": {
+    "list": [
+      {
+        "type": "datasource",
+        "name": "ds",
+        "label": "Prometheus",
+        "query": "prometheus",
+        "hide": 0,
+        "refresh": 1,
+        "regex": "",
+        "multi": false,
+        "includeAll": false,
+        "current": {},
+        "options": []
+      },
+      {
+        "type": "query",
+        "name": "environment",
+        "label": "Environment",
+        "hide": 0,
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${ds}"
+        },
+        "query": {
+          "qryType": 1,
+          "query": "label_values(n8n_nodejs_heap_size_used_bytes, environment)",
+          "refId": "environment-variable"
+        },
+        "definition": "label_values(n8n_nodejs_heap_size_used_bytes, environment)",
+        "refresh": 1,
+        "sort": 1,
+        "includeAll": true,
+        "allValue": ".*",
+        "multi": true,
+        "current": {},
+        "options": []
+      },
+      {
+        "type": "query",
+        "name": "cluster",
+        "label": "Cluster",
+        "hide": 0,
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${ds}"
+        },
+        "query": {
+          "qryType": 1,
+          "query": "label_values(n8n_nodejs_heap_size_used_bytes{environment=~\"$environment\"}, cluster)",
+          "refId": "cluster-variable"
+        },
+        "definition": "label_values(n8n_nodejs_heap_size_used_bytes{environment=~\"$environment\"}, cluster)",
+        "refresh": 1,
+        "sort": 1,
+        "includeAll": true,
+        "allValue": ".*",
+        "multi": true,
+        "current": {},
+        "options": []
+      },
+      {
+        "type": "query",
+        "name": "job",
+        "label": "n8n scrape job",
+        "hide": 0,
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${ds}"
+        },
+        "query": {
+          "qryType": 1,
+          "query": "label_values(n8n_nodejs_heap_size_used_bytes{environment=~\"$environment\",cluster=~\"$cluster\"}, job)",
+          "refId": "variable"
+        },
+        "definition": "label_values(n8n_nodejs_heap_size_used_bytes{environment=~\"$environment\",cluster=~\"$cluster\"}, job)",
+        "refresh": 1,
+        "sort": 1,
+        "includeAll": false,
+        "multi": false,
+        "current": {},
+        "options": []
+      },
+      {
+        "type": "textbox",
+        "name": "quota",
+        "label": "Execution quota",
+        "description": "Lifetime production root executions allowed (licence quota); the gauge shows usage against it. Editable per session.",
+        "query": "600000",
+        "hide": 0,
+        "current": {
+          "selected": true,
+          "text": "600000",
+          "value": "600000"
+        },
+        "options": [
+          {
+            "selected": true,
+            "text": "600000",
+            "value": "600000"
+          }
+        ]
+      },
+      {
+        "type": "textbox",
+        "name": "stale_window",
+        "label": "Stale window",
+        "description": "Lookback for the stale table and the executed-recently test of the zombie table. Keep at or below Prometheus retention.",
+        "query": "7d",
+        "hide": 0,
+        "current": {
+          "selected": true,
+          "text": "7d",
+          "value": "7d"
+        },
+        "options": [
+          {
+            "selected": true,
+            "text": "7d",
+            "value": "7d"
+          }
+        ]
+      },
+      {
+        "type": "textbox",
+        "name": "zombie_window",
+        "label": "Zombie window",
+        "description": "Lookback for the not-edited test of the zombie table. Keep at or below Prometheus retention.",
+        "query": "30d",
+        "hide": 0,
+        "current": {
+          "selected": true,
+          "text": "30d",
+          "value": "30d"
+        },
+        "options": [
+          {
+            "selected": true,
+            "text": "30d",
+            "value": "30d"
+          }
+        ]
+      }
+    ]
+  },
+  "annotations": {
+    "list": []
+  },
+  "links": [],
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Production root executions (lifetime)",
+      "description": "n8n_production_root_executions: the number n8n's own licence reporting uses. Root executions only (no sub-workflows, no manual, no error-workflow runs); success, error and crashed all count. Lifetime since the database was created; a decrease means a restore or clone, not a restart. Needs N8N_METRICS_INCLUDE_WORKFLOW_STATISTICS; refreshes every 300s.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {},
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto",
+        "colorMode": "value"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds}"
+          },
+          "expr": "max by (environment, cluster) (n8n_production_root_executions{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"})",
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "legendFormat": "{{environment}} / {{cluster}}"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "gauge",
+      "title": "Lifetime root executions vs quota",
+      "description": "Production root executions as a share of $quota (editable textbox). Lifetime, not per period: to get usage for a contract period, subtract a stored baseline outside Grafana. Colours at 70 / 90 / 100 %.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds}"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {},
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 0.7
+              },
+              {
+                "color": "orange",
+                "value": 0.9
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          },
+          "unit": "percentunit",
+          "min": 0,
+          "max": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showThresholdLabels": false,
+        "showThresholdMarkers": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds}"
+          },
+          "expr": "max by (environment, cluster) (n8n_production_root_executions{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"}) / $quota",
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "legendFormat": "{{environment}} / {{cluster}}"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Completed executions (lifetime)",
+      "description": "Three statistics totals side by side. production + manual is the broadest completed-run total n8n keeps; it still excludes canceled, unfinished and chat-mode runs. None of these is 'all executions'.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {},
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value_and_name",
+        "colorMode": "value"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds}"
+          },
+          "expr": "max by (environment, cluster) (n8n_production_root_executions{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"})",
+          "refId": "A",
+          "legendFormat": "{{environment}} / {{cluster}} · production root",
+          "instant": true,
+          "range": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds}"
+          },
+          "expr": "max by (environment, cluster) (n8n_production_executions{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"})",
+          "refId": "B",
+          "legendFormat": "{{environment}} / {{cluster}} · production incl. sub-workflows",
+          "instant": true,
+          "range": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds}"
+          },
+          "expr": "max by (environment, cluster) (n8n_manual_executions{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"})",
+          "refId": "C",
+          "legendFormat": "{{environment}} / {{cluster}} · manual",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Workflows: total / active",
+      "description": "n8n_workflows (all, incl. inactive) next to n8n_active_workflow_count.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds}"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {},
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value_and_name",
+        "colorMode": "value"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds}"
+          },
+          "expr": "max by (environment, cluster) (n8n_workflows{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"})",
+          "refId": "A",
+          "legendFormat": "{{environment}} / {{cluster}} · total",
+          "instant": true,
+          "range": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds}"
+          },
+          "expr": "max by (environment, cluster) (n8n_active_workflow_count{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"})",
+          "refId": "B",
+          "legendFormat": "{{environment}} / {{cluster}} · active",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Hourly finished executions by mode (observed)",
+      "description": "From the execution-duration histogram: every finished execution, split by n8n mode, one bar per hour. trigger / webhook / cli / retry / evaluation are the production-eligible modes; manual, integrated (sub-workflow), error (error workflow), chat and internal are not. No source label, so Instance AI runs cannot be separated. Hourly on purpose: a 1d step is evaluated at midnight UTC and hides the current day; calendar-day and business-timezone totals belong in a snapshot collector, not in PromQL. Counters reset with the emitting main pod.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 18,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 80,
+            "lineWidth": 1,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds}"
+          },
+          "expr": "sum by (mode) (((increase(n8n_workflow_execution_duration_seconds_count{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"}[1h]) and n8n_workflow_execution_duration_seconds_count{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"} offset 1h) or (last_over_time(n8n_workflow_execution_duration_seconds_count{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"}[1h]) unless n8n_workflow_execution_duration_seconds_count{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"} offset 1h)))",
+          "refId": "A",
+          "legendFormat": "{{mode}}",
+          "interval": "1h"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "Finished executions in range (observed)",
+      "description": "Same histogram over the dashboard range, split success / failed. Operational estimate: counts what Prometheus observed, so a scrape gap or retention shorter than the range under-reports. Not a billing figure; use the lifetime gauges above for that.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds}"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 8,
+        "w": 6,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {},
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value_and_name",
+        "colorMode": "value"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds}"
+          },
+          "expr": "sum by (status) (((increase(n8n_workflow_execution_duration_seconds_count{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"}[$__range]) and n8n_workflow_execution_duration_seconds_count{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"} offset $__range) or (last_over_time(n8n_workflow_execution_duration_seconds_count{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"}[$__range]) unless n8n_workflow_execution_duration_seconds_count{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"} offset $__range)))",
+          "refId": "A",
+          "legendFormat": "{{status}}",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "table",
+      "title": "Top 10 workflows by executions (range)",
+      "description": "n8n_workflow_started_total by workflow over the range, with success ratio. Needs the workflow_id / workflow_name label flags. Hidden label \"ID\" disambiguates renamed workflows.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": true
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Executions"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "gradient"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "continuous-BlPu"
+                }
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Success ratio"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 1
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "gradient"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "continuous-RdYlGr"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true,
+        "sortBy": [
+          {
+            "displayName": "Executions",
+            "desc": true
+          }
+        ]
+      },
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "__name__": true,
+              "job": true
+            },
+            "renameByName": {
+              "workflow_name": "Workflow",
+              "workflow_id": "ID",
+              "Value #A": "Executions",
+              "Value #B": "Success ratio",
+              "environment": "Environment",
+              "cluster": "Cluster"
+            },
+            "indexByName": {
+              "workflow_name": 0,
+              "workflow_id": 1,
+              "environment": 2,
+              "cluster": 3,
+              "Value #A": 4,
+              "Value #B": 5
+            }
+          }
+        }
+      ],
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds}"
+          },
+          "expr": "topk(10, sum by (environment, cluster, workflow_id, workflow_name) (((increase(n8n_workflow_started_total{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"}[$__range]) and n8n_workflow_started_total{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"} offset $__range) or (last_over_time(n8n_workflow_started_total{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"}[$__range]) unless n8n_workflow_started_total{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"} offset $__range))))",
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds}"
+          },
+          "expr": "clamp_max(((sum by (environment, cluster, workflow_id, workflow_name) (((increase(n8n_workflow_success_total{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"}[$__range]) and n8n_workflow_success_total{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"} offset $__range) or (last_over_time(n8n_workflow_success_total{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"}[$__range]) unless n8n_workflow_success_total{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"} offset $__range)))) / (sum by (environment, cluster, workflow_id, workflow_name) (((increase(n8n_workflow_started_total{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"}[$__range]) and n8n_workflow_started_total{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"} offset $__range) or (last_over_time(n8n_workflow_started_total{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"}[$__range]) unless n8n_workflow_started_total{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"} offset $__range))))) and on (workflow_id, workflow_name) topk(10, sum by (environment, cluster, workflow_id, workflow_name) (((increase(n8n_workflow_started_total{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"}[$__range]) and n8n_workflow_started_total{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"} offset $__range) or (last_over_time(n8n_workflow_started_total{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"}[$__range]) unless n8n_workflow_started_total{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"} offset $__range)))), 1)",
+          "refId": "B",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "table",
+      "title": "Top 10 workflows by failures (range)",
+      "description": "n8n_workflow_failed_total by workflow over the range, with failure ratio. Empty when nothing failed.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": true
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Failures"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "gradient"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "continuous-YlRd"
+                }
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Failure ratio"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 1
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "gradient"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "continuous-GrYlRd"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true,
+        "sortBy": [
+          {
+            "displayName": "Failures",
+            "desc": true
+          }
+        ]
+      },
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "__name__": true,
+              "job": true
+            },
+            "renameByName": {
+              "workflow_name": "Workflow",
+              "workflow_id": "ID",
+              "Value #A": "Failures",
+              "Value #B": "Failure ratio",
+              "environment": "Environment",
+              "cluster": "Cluster"
+            },
+            "indexByName": {
+              "workflow_name": 0,
+              "workflow_id": 1,
+              "environment": 2,
+              "cluster": 3,
+              "Value #A": 4,
+              "Value #B": 5
+            }
+          }
+        }
+      ],
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds}"
+          },
+          "expr": "topk(10, sum by (environment, cluster, workflow_id, workflow_name) (((increase(n8n_workflow_failed_total{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"}[$__range]) and n8n_workflow_failed_total{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"} offset $__range) or (last_over_time(n8n_workflow_failed_total{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"}[$__range]) unless n8n_workflow_failed_total{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"} offset $__range))) > 0)",
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds}"
+          },
+          "expr": "clamp_max(((sum by (environment, cluster, workflow_id, workflow_name) (((increase(n8n_workflow_failed_total{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"}[$__range]) and n8n_workflow_failed_total{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"} offset $__range) or (last_over_time(n8n_workflow_failed_total{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"}[$__range]) unless n8n_workflow_failed_total{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"} offset $__range)))) / (sum by (environment, cluster, workflow_id, workflow_name) (((increase(n8n_workflow_started_total{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"}[$__range]) and n8n_workflow_started_total{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"} offset $__range) or (last_over_time(n8n_workflow_started_total{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"}[$__range]) unless n8n_workflow_started_total{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"} offset $__range))))) and on (workflow_id, workflow_name) topk(10, sum by (environment, cluster, workflow_id, workflow_name) (((increase(n8n_workflow_failed_total{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"}[$__range]) and n8n_workflow_failed_total{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"} offset $__range) or (last_over_time(n8n_workflow_failed_total{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"}[$__range]) unless n8n_workflow_failed_total{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"} offset $__range))) > 0), 1)",
+          "refId": "B",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "table",
+      "title": "Stale active workflows (no success in $stale_window)",
+      "description": "Active workflows (n8n_active_workflow_info, leader main) with no observed n8n_workflow_success_total event in $stale_window, and how often they failed in that window. Either broken or never triggered. $stale_window must not exceed Prometheus retention or the table over-reports.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": true
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Failures"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "gradient"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "continuous-YlRd"
+                }
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "noValue",
+                "value": "0"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true,
+        "sortBy": [
+          {
+            "displayName": "Failures",
+            "desc": true
+          }
+        ]
+      },
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "__name__": true,
+              "job": true,
+              "Value #A": true
+            },
+            "renameByName": {
+              "workflow_name": "Workflow",
+              "workflow_id": "ID",
+              "environment": "Environment",
+              "cluster": "Cluster",
+              "Value #B": "Failures"
+            },
+            "indexByName": {
+              "workflow_name": 0,
+              "workflow_id": 1,
+              "environment": 2,
+              "cluster": 3,
+              "Value #B": 4
+            }
+          }
+        }
+      ],
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds}"
+          },
+          "expr": "max by (environment, cluster, workflow_id, workflow_name) (n8n_active_workflow_info{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"}) unless on (environment, cluster, workflow_id) (sum by (environment, cluster, workflow_id) (((increase(n8n_workflow_success_total{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"}[$stale_window]) and n8n_workflow_success_total{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"} offset $stale_window) or (last_over_time(n8n_workflow_success_total{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"}[$stale_window]) unless n8n_workflow_success_total{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"} offset $stale_window))) > 0)",
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds}"
+          },
+          "expr": "sum by (environment, cluster, workflow_id) (((increase(n8n_workflow_failed_total{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"}[$stale_window]) and n8n_workflow_failed_total{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"} offset $stale_window) or (last_over_time(n8n_workflow_failed_total{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"}[$stale_window]) unless n8n_workflow_failed_total{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"} offset $stale_window))) and on (environment, cluster, workflow_id) (max by (environment, cluster, workflow_id, workflow_name) (n8n_active_workflow_info{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"}) unless on (environment, cluster, workflow_id) (sum by (environment, cluster, workflow_id) (((increase(n8n_workflow_success_total{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"}[$stale_window]) and n8n_workflow_success_total{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"} offset $stale_window) or (last_over_time(n8n_workflow_success_total{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"}[$stale_window]) unless n8n_workflow_success_total{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"} offset $stale_window))) > 0))",
+          "refId": "B",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "table",
+      "title": "Zombie workflows (running, not edited in $zombie_window)",
+      "description": "Active workflows that executed in $stale_window but had no observed n8n.audit.workflow.updated event in $zombie_window (event-bus counter n8n_audit_workflow_updated_total). Still doing work, nobody is looking at them. $zombie_window must not exceed Prometheus retention; on an instance younger than the window every running workflow shows here. Executions column = starts in $zombie_window.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": true
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Executions"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "gradient"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "continuous-BlPu"
+                }
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true,
+        "sortBy": [
+          {
+            "displayName": "Executions",
+            "desc": true
+          }
+        ]
+      },
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "__name__": true,
+              "job": true,
+              "Value #A": true
+            },
+            "renameByName": {
+              "workflow_name": "Workflow",
+              "workflow_id": "ID",
+              "environment": "Environment",
+              "cluster": "Cluster",
+              "Value #B": "Executions"
+            },
+            "indexByName": {
+              "workflow_name": 0,
+              "workflow_id": 1,
+              "environment": 2,
+              "cluster": 3,
+              "Value #B": 4
+            }
+          }
+        }
+      ],
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds}"
+          },
+          "expr": "max by (environment, cluster, workflow_id, workflow_name) (n8n_active_workflow_info{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"}) and on (environment, cluster, workflow_id) (sum by (environment, cluster, workflow_id) (((increase(n8n_workflow_started_total{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"}[$stale_window]) and n8n_workflow_started_total{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"} offset $stale_window) or (last_over_time(n8n_workflow_started_total{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"}[$stale_window]) unless n8n_workflow_started_total{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"} offset $stale_window))) > 0) unless on (environment, cluster, workflow_id) (sum by (environment, cluster, workflow_id) (((increase(n8n_audit_workflow_updated_total{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"}[$zombie_window]) and n8n_audit_workflow_updated_total{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"} offset $zombie_window) or (last_over_time(n8n_audit_workflow_updated_total{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"}[$zombie_window]) unless n8n_audit_workflow_updated_total{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"} offset $zombie_window))) > 0)",
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds}"
+          },
+          "expr": "sum by (environment, cluster, workflow_id) (((increase(n8n_workflow_started_total{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"}[$zombie_window]) and n8n_workflow_started_total{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"} offset $zombie_window) or (last_over_time(n8n_workflow_started_total{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"}[$zombie_window]) unless n8n_workflow_started_total{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"} offset $zombie_window))) and on (environment, cluster, workflow_id) (max by (environment, cluster, workflow_id, workflow_name) (n8n_active_workflow_info{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"}) and on (environment, cluster, workflow_id) (sum by (environment, cluster, workflow_id) (((increase(n8n_workflow_started_total{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"}[$stale_window]) and n8n_workflow_started_total{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"} offset $stale_window) or (last_over_time(n8n_workflow_started_total{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"}[$stale_window]) unless n8n_workflow_started_total{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"} offset $stale_window))) > 0) unless on (environment, cluster, workflow_id) (sum by (environment, cluster, workflow_id) (((increase(n8n_audit_workflow_updated_total{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"}[$zombie_window]) and n8n_audit_workflow_updated_total{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"} offset $zombie_window) or (last_over_time(n8n_audit_workflow_updated_total{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"}[$zombie_window]) unless n8n_audit_workflow_updated_total{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"} offset $zombie_window))) > 0))",
+          "refId": "B",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "type": "stat",
+      "title": "Instance totals",
+      "description": "Lifetime counts from n8n's licence metrics. Needs N8N_METRICS_INCLUDE_WORKFLOW_STATISTICS.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 32,
+        "w": 24,
+        "h": 6
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {},
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value_and_name",
+        "colorMode": "value"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds}"
+          },
+          "expr": "max by (environment, cluster) (n8n_users{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"})",
+          "refId": "A",
+          "legendFormat": "{{environment}} / {{cluster}} · users",
+          "instant": true,
+          "range": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds}"
+          },
+          "expr": "max by (environment, cluster) (n8n_enabled_users{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"})",
+          "refId": "B",
+          "legendFormat": "{{environment}} / {{cluster}} · enabled users",
+          "instant": true,
+          "range": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds}"
+          },
+          "expr": "max by (environment, cluster) (n8n_credentials{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"})",
+          "refId": "C",
+          "legendFormat": "{{environment}} / {{cluster}} · credentials",
+          "instant": true,
+          "range": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds}"
+          },
+          "expr": "max by (environment, cluster) (n8n_manual_executions{environment=~\"$environment\",cluster=~\"$cluster\",job=\"$job\"})",
+          "refId": "D",
+          "legendFormat": "{{environment}} / {{cluster}} · manual executions (lifetime)",
+          "instant": true,
+          "range": false
+        }
+      ]
+    }
+  ]
+}

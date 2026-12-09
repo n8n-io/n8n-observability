@@ -17,6 +17,10 @@ Currently covers Prometheus + Grafana, with more observability tools planned (e.
 | [n8n Execution Data & S3 Offload](dashboards/grafana/n8n-execution-data/) | Execution data storage mode, write and read latency, payload size, write failures and unreadable bundles | ![n8n Execution Data & S3 Offload](dashboards/grafana/n8n-execution-data/n8n-execution-data-screenshot.png) |
 | [n8n Queue & Workers](dashboards/grafana/n8n-queue/) | Bull queue depth by state, failed jobs, completions, worker replicas and restarts, and Redis throughput | ![n8n Queue & Workers](dashboards/grafana/n8n-queue/n8n-queue-screenshot.png) |
 | [n8n Pod & Node Saturation](dashboards/grafana/n8n-saturation/) | Event-loop lag, heap, CPU and throttling, memory, OOM kills, restarts, autoscaler replicas and node CPU | ![n8n Pod & Node Saturation](dashboards/grafana/n8n-saturation/n8n-saturation-screenshot.png) |
+| [n8n Baseline](dashboards/grafana/n8n-baseline/) | The first cards to check: throughput, failure ratio, p95 duration, queue backlog, DB pool, event-loop lag, heap and restarts | ![n8n Baseline](dashboards/grafana/n8n-baseline/n8n-baseline-screenshot.png) |
+| [n8n Workflows](dashboards/grafana/n8n-workflows/) | Success rate and p95 duration per workflow, executions-per-day projection, active workflows and cache hit ratio | ![n8n Workflows](dashboards/grafana/n8n-workflows/n8n-workflows-screenshot.png) |
+| [n8n Traffic & Errors](dashboards/grafana/n8n-traffic-errors/) | Ingest rate, executions, failure ratio, duration quantiles, webhook latency tail, failures per workflow and the multi-main leader count | ![n8n Traffic & Errors](dashboards/grafana/n8n-traffic-errors/n8n-traffic-errors-screenshot.png) |
+| [n8n Governance & Quota](dashboards/grafana/n8n-governance/) | Lifetime executions against a quota, observed volume by mode, top workflows, and stale and zombie workflows | ![n8n Governance & Quota](dashboards/grafana/n8n-governance/n8n-governance-screenshot.png) |
 
 Each dashboard folder contains the Grafana JSON file and a README with import instructions and the required n8n environment variables.
 
