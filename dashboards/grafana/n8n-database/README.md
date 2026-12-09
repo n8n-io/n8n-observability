@@ -1,6 +1,8 @@
 # n8n Database & Pooling Dashboard
 
-Postgres and connection-pool health for n8n: transactions per second, connections by state, n8n pool utilisation and queueing, pool acquire latency, optional PgBouncer queues, cache hit ratio, deadlocks, dead tuples and the busiest tables.
+Database health for n8n on Postgres or SQLite: n8n pool utilisation and queueing, pool acquire latency, and on Postgres transactions per second, connections by state, cache hit ratio, deadlocks, dead tuples, the busiest tables and optional PgBouncer queues.
+
+The dashboard has three sections. **n8n connection pool** reads n8n's own metrics and works with both databases. **Postgres** and **PgBouncer** need exporters and show no data on SQLite.
 
 ## Screenshots
 
@@ -28,7 +30,7 @@ One of the flags used here is not on that reference page yet: `N8N_METRICS_INCLU
 
 Besides n8n, this dashboard reads:
 
-- **postgres-exporter**: `pg_stat_*` series
+- **postgres-exporter** (Postgres only): `pg_stat_*` series
 - **PgBouncer metrics** (optional): from either exporter below
 
 ## Import into Grafana
@@ -39,7 +41,9 @@ Besides n8n, this dashboard reads:
 
 ## How to read it
 
-Start with **n8n pool utilisation** and **n8n pool requests pending**. Utilisation near 100% means callers are about to queue, and pending requests must stay at 0. Then check **Pool acquire latency p95** to see whether callers already wait.
+On SQLite the first three cards are all there is to read; the Postgres and PgBouncer sections stay empty.
+
+Start with **n8n pool utilisation** and **n8n pool requests pending**. Utilisation near 100% means callers are about to queue, and pending requests must stay at 0. Then, on Postgres, check **Pool acquire latency p95 (Postgres only)** to see whether callers already wait.
 
 Next look at the database itself: **Cache hit ratio** should stay above 0.99, **Deadlocks per second** must be 0, and **Dead tuples on hot tables** shows whether autovacuum keeps up.
 
@@ -49,9 +53,9 @@ Next look at the database itself: **Cache hit ratio** should stay above 0.99, **
 |-------|-------|
 | DB transactions per second | Measured ~23-25 DB ops per execution. At ~850 executions/s that is ~20,000 TPS. |
 | DB connections by state | Postgres connections for the selected database, by state. |
-| n8n pool utilisation | Active DB connections / pool max, per component (main, worker, webhook-processor), highest across its pods, because each pod has its own pool. Sustained near 100% means callers will start queueing; check pool pending. |
+| n8n pool utilisation | Active DB connections / pool max, per component (main, worker, webhook-processor), highest across its pods, because each pod has its own pool. Sustained near 100% means callers will start queueing; check pool pending. On SQLite the pool is the read pool plus one write connection. |
 | n8n pool requests pending (must be 0) | Callers queued waiting for a pool connection, per component. Shows the highest value across the pods of a component, because each pod has its own pool. Should be 0. |
-| Pool acquire latency p95 | Time n8n waits to get a DB connection from its pool, p95. Compare with pool utilisation. |
+| Pool acquire latency p95 (Postgres only) | Time n8n waits to get a DB connection from its pool, p95. Compare with pool utilisation. n8n does not time pool acquires on SQLite, so this card has no data there. |
 | PgBouncer clients waiting (must be 0) | Optional: this panel requires PgBouncer metrics and is expected to show no data where PgBouncer is not deployed. |
 | PgBouncer max client wait | Optional: this panel requires PgBouncer metrics and is expected to show no data where PgBouncer is not deployed. A sustained wait approaching the configured `query_wait_timeout` can cause client timeouts. |
 | PgBouncer server active connections | Optional: this panel requires PgBouncer metrics and is expected to show no data where PgBouncer is not deployed. |
@@ -89,6 +93,7 @@ Queries use the default `n8n_` prefix. Adjust them if you set `N8N_METRICS_PREFI
   | `cnpg_pgbouncer_pools_maxwait` | `pgbouncer_pools_client_maxwait_seconds` |
   | `cnpg_pgbouncer_pools_sv_active` | `pgbouncer_pools_server_active_connections` |
 
+- **SQLite has no exporter.** n8n reports the pool cards itself (`DB_TYPE=sqlite` with `N8N_METRICS_INCLUDE_DB_POOL_METRICS=true`); everything else in the Postgres and PgBouncer sections needs Postgres. Pool acquire latency is Postgres only.
 - **Postgres cards are filtered to the selected database.** Connections, dead tuples and the top tables follow **Postgres database**; with several databases in one Postgres, pick the n8n one.
 - **Rates use a `[5m]` window** because postgres-exporter is often scraped only every 60 s.
 

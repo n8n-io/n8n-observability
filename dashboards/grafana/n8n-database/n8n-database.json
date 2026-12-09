@@ -2,134 +2,29 @@
   "annotations": {
     "list": []
   },
-  "description": "Postgres and connection-pool health for n8n: transactions per second, connections by state, n8n pool utilisation and queueing, pool acquire latency, optional PgBouncer queues, cache hit ratio, deadlocks, dead tuples and the busiest tables. Datasource, environment, cluster, n8n scrape job, Postgres database and PgBouncer job are template variables, so this file imports unchanged onto any Grafana. The PgBouncer cards query CloudNativePG's metric names and fall back to prometheus-pgbouncer-exporter's, and show no data where neither exists.",
+  "description": "Database health for n8n on Postgres or SQLite. The n8n pool cards (utilisation, pending requests, acquire latency) read n8n's own metrics and work with both; acquire latency is Postgres only. The Postgres cards (transactions per second, connections by state, cache hit ratio, deadlocks, dead tuples, busiest tables) need postgres-exporter, and the optional PgBouncer cards need PgBouncer metrics; both show no data on SQLite. Datasource, environment, cluster, n8n scrape job, Postgres database and PgBouncer job are template variables, so this file imports unchanged onto any Grafana. The PgBouncer cards query CloudNativePG's metric names and fall back to prometheus-pgbouncer-exporter's.",
   "editable": true,
   "graphTooltip": 1,
   "panels": [
     {
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${ds}"
-      },
-      "description": "Measured ~23-25 DB ops per execution. At ~850 executions/s that is ~20,000 TPS.",
-      "fieldConfig": {
-        "defaults": {
-          "custom": {
-            "drawStyle": "line",
-            "fillOpacity": 8,
-            "lineWidth": 1,
-            "showPoints": "never"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          },
-          "unit": "ops"
-        },
-        "overrides": []
-      },
+      "id": 50,
+      "type": "row",
+      "title": "n8n connection pool (Postgres and SQLite)",
+      "collapsed": false,
       "gridPos": {
-        "h": 8,
-        "w": 12,
         "x": 0,
-        "y": 0
+        "y": 0,
+        "w": 24,
+        "h": 1
       },
-      "id": 31,
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${ds}"
-          },
-          "expr": "sum(rate(pg_stat_database_xact_commit{environment=~\"$environment\",cluster=~\"$cluster\",datname=\"$datname\"}[5m])) + sum(rate(pg_stat_database_xact_rollback{environment=~\"$environment\",cluster=~\"$cluster\",datname=\"$datname\"}[5m]))",
-          "legendFormat": "TPS",
-          "refId": "A"
-        }
-      ],
-      "title": "DB transactions per second",
-      "type": "timeseries"
+      "panels": []
     },
     {
       "datasource": {
         "type": "prometheus",
         "uid": "${ds}"
       },
-      "description": "Postgres connections for the selected database, by state.",
-      "fieldConfig": {
-        "defaults": {
-          "custom": {
-            "drawStyle": "line",
-            "fillOpacity": 8,
-            "lineWidth": 1,
-            "showPoints": "never"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          },
-          "unit": "short"
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 12,
-        "y": 0
-      },
-      "id": 32,
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${ds}"
-          },
-          "expr": "sum(pg_stat_activity_count{datname=\"$datname\",environment=~\"$environment\",cluster=~\"$cluster\"}) by (state)",
-          "legendFormat": "{{state}}",
-          "refId": "A"
-        }
-      ],
-      "title": "DB connections by state",
-      "type": "timeseries"
-    },
-    {
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${ds}"
-      },
-      "description": "Active DB connections / pool max, per component (main, worker, webhook-processor), highest across its pods, because each pod has its own pool. Sustained near 100% means callers will start queueing; check pool pending.",
+      "description": "Active DB connections / pool max, per component (main, worker, webhook-processor), highest across its pods, because each pod has its own pool. Sustained near 100% means callers will start queueing; check pool pending. On SQLite the pool is the read pool plus one write connection.",
       "fieldConfig": {
         "defaults": {
           "custom": {
@@ -155,9 +50,9 @@
       },
       "gridPos": {
         "h": 8,
-        "w": 12,
+        "w": 8,
         "x": 0,
-        "y": 8
+        "y": 1
       },
       "id": 33,
       "options": {
@@ -214,9 +109,9 @@
       },
       "gridPos": {
         "h": 8,
-        "w": 12,
-        "x": 12,
-        "y": 8
+        "w": 8,
+        "x": 8,
+        "y": 1
       },
       "id": 34,
       "options": {
@@ -249,7 +144,7 @@
         "type": "prometheus",
         "uid": "${ds}"
       },
-      "description": "Time n8n waits to get a DB connection from its pool, p95. Compare with pool utilisation.",
+      "description": "Time n8n waits to get a DB connection from its pool, p95. Compare with pool utilisation. n8n does not time pool acquires on SQLite, so this card has no data there.",
       "fieldConfig": {
         "defaults": {
           "custom": {
@@ -267,15 +162,16 @@
               }
             ]
           },
-          "unit": "s"
+          "unit": "s",
+          "noValue": "Postgres only"
         },
         "overrides": []
       },
       "gridPos": {
         "h": 8,
-        "w": 12,
-        "x": 0,
-        "y": 16
+        "w": 8,
+        "x": 16,
+        "y": 1
       },
       "id": 35,
       "options": {
@@ -300,8 +196,396 @@
           "refId": "A"
         }
       ],
-      "title": "Pool acquire latency p95",
+      "title": "Pool acquire latency p95 (Postgres only)",
       "type": "timeseries"
+    },
+    {
+      "id": 51,
+      "type": "row",
+      "title": "Postgres (needs postgres-exporter)",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 9,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds}"
+      },
+      "description": "Measured ~23-25 DB ops per execution. At ~850 executions/s that is ~20,000 TPS.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 8,
+            "lineWidth": 1,
+            "showPoints": "never"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "ops",
+          "noValue": "Postgres only: no postgres-exporter data"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 10
+      },
+      "id": 31,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds}"
+          },
+          "expr": "sum(rate(pg_stat_database_xact_commit{environment=~\"$environment\",cluster=~\"$cluster\",datname=\"$datname\"}[5m])) + sum(rate(pg_stat_database_xact_rollback{environment=~\"$environment\",cluster=~\"$cluster\",datname=\"$datname\"}[5m]))",
+          "legendFormat": "TPS",
+          "refId": "A"
+        }
+      ],
+      "title": "DB transactions per second",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds}"
+      },
+      "description": "Postgres connections for the selected database, by state.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 8,
+            "lineWidth": 1,
+            "showPoints": "never"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "short",
+          "noValue": "Postgres only: no postgres-exporter data"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 10
+      },
+      "id": 32,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds}"
+          },
+          "expr": "sum(pg_stat_activity_count{datname=\"$datname\",environment=~\"$environment\",cluster=~\"$cluster\"}) by (state)",
+          "legendFormat": "{{state}}",
+          "refId": "A"
+        }
+      ],
+      "title": "DB connections by state",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds}"
+      },
+      "description": "Share of Postgres block reads served from cache. Want above 0.99.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 8,
+            "lineWidth": 1,
+            "showPoints": "never"
+          },
+          "max": 1,
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "percentunit",
+          "noValue": "Postgres only: no postgres-exporter data"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 18
+      },
+      "id": 39,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds}"
+          },
+          "expr": "sum(pg_stat_database_blks_hit{environment=~\"$environment\",cluster=~\"$cluster\",datname=\"$datname\"}) / (sum(pg_stat_database_blks_hit{environment=~\"$environment\",cluster=~\"$cluster\",datname=\"$datname\"}) + sum(pg_stat_database_blks_read{environment=~\"$environment\",cluster=~\"$cluster\",datname=\"$datname\"}))",
+          "legendFormat": "hit ratio",
+          "refId": "A"
+        }
+      ],
+      "title": "Cache hit ratio (want > 0.99)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds}"
+      },
+      "description": "Postgres deadlocks per second. Must be 0; any non-zero rate points at conflicting concurrent writes.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 8,
+            "lineWidth": 1,
+            "showPoints": "never"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "short",
+          "noValue": "Postgres only: no postgres-exporter data"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 18
+      },
+      "id": 40,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds}"
+          },
+          "expr": "sum(rate(pg_stat_database_deadlocks{environment=~\"$environment\",cluster=~\"$cluster\",datname=\"$datname\"}[5m]))",
+          "legendFormat": "deadlocks/s",
+          "refId": "A"
+        }
+      ],
+      "title": "Deadlocks per second (must be 0)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds}"
+      },
+      "description": "Autovacuum falling behind = progressive latency degradation with no config change.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 8,
+            "lineWidth": 1,
+            "showPoints": "never"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "short",
+          "noValue": "Postgres only: no postgres-exporter data"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 26
+      },
+      "id": 41,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds}"
+          },
+          "expr": "pg_stat_user_tables_n_dead_tup{datname=\"$datname\",environment=~\"$environment\",cluster=~\"$cluster\",relname=~\"execution_entity|execution_data|workflow_statistics|insights_raw\"}",
+          "legendFormat": "{{relname}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Dead tuples on hot tables",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds}"
+      },
+      "description": "Top 10 tables by rows inserted per second.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 8,
+            "lineWidth": 1,
+            "showPoints": "never"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "ops",
+          "noValue": "Postgres only: no postgres-exporter data"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 26
+      },
+      "id": 42,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds}"
+          },
+          "expr": "topk(10, sum by (relname) (rate(pg_stat_user_tables_n_tup_ins{datname=\"$datname\",environment=~\"$environment\",cluster=~\"$cluster\"}[5m])))",
+          "legendFormat": "{{relname}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Top tables by insert rate",
+      "type": "timeseries"
+    },
+    {
+      "id": 52,
+      "type": "row",
+      "title": "PgBouncer (optional)",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 34,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
     },
     {
       "datasource": {
@@ -333,9 +617,9 @@
       },
       "gridPos": {
         "h": 8,
-        "w": 12,
-        "x": 12,
-        "y": 16
+        "w": 8,
+        "x": 0,
+        "y": 35
       },
       "id": 36,
       "options": {
@@ -393,9 +677,9 @@
       },
       "gridPos": {
         "h": 8,
-        "w": 12,
-        "x": 0,
-        "y": 24
+        "w": 8,
+        "x": 8,
+        "y": 35
       },
       "id": 37,
       "options": {
@@ -453,9 +737,9 @@
       },
       "gridPos": {
         "h": 8,
-        "w": 12,
-        "x": 12,
-        "y": 24
+        "w": 8,
+        "x": 16,
+        "y": 35
       },
       "id": 38,
       "options": {
@@ -481,244 +765,6 @@
         }
       ],
       "title": "PgBouncer server active connections",
-      "type": "timeseries"
-    },
-    {
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${ds}"
-      },
-      "description": "Share of Postgres block reads served from cache. Want above 0.99.",
-      "fieldConfig": {
-        "defaults": {
-          "custom": {
-            "drawStyle": "line",
-            "fillOpacity": 8,
-            "lineWidth": 1,
-            "showPoints": "never"
-          },
-          "max": 1,
-          "min": 0,
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          },
-          "unit": "percentunit"
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 0,
-        "y": 32
-      },
-      "id": 39,
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${ds}"
-          },
-          "expr": "sum(pg_stat_database_blks_hit{environment=~\"$environment\",cluster=~\"$cluster\",datname=\"$datname\"}) / (sum(pg_stat_database_blks_hit{environment=~\"$environment\",cluster=~\"$cluster\",datname=\"$datname\"}) + sum(pg_stat_database_blks_read{environment=~\"$environment\",cluster=~\"$cluster\",datname=\"$datname\"}))",
-          "legendFormat": "hit ratio",
-          "refId": "A"
-        }
-      ],
-      "title": "Cache hit ratio (want > 0.99)",
-      "type": "timeseries"
-    },
-    {
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${ds}"
-      },
-      "description": "Postgres deadlocks per second. Must be 0; any non-zero rate points at conflicting concurrent writes.",
-      "fieldConfig": {
-        "defaults": {
-          "custom": {
-            "drawStyle": "line",
-            "fillOpacity": 8,
-            "lineWidth": 1,
-            "showPoints": "never"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          },
-          "unit": "short"
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 12,
-        "y": 32
-      },
-      "id": 40,
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${ds}"
-          },
-          "expr": "sum(rate(pg_stat_database_deadlocks{environment=~\"$environment\",cluster=~\"$cluster\",datname=\"$datname\"}[5m]))",
-          "legendFormat": "deadlocks/s",
-          "refId": "A"
-        }
-      ],
-      "title": "Deadlocks per second (must be 0)",
-      "type": "timeseries"
-    },
-    {
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${ds}"
-      },
-      "description": "Autovacuum falling behind = progressive latency degradation with no config change.",
-      "fieldConfig": {
-        "defaults": {
-          "custom": {
-            "drawStyle": "line",
-            "fillOpacity": 8,
-            "lineWidth": 1,
-            "showPoints": "never"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          },
-          "unit": "short"
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 0,
-        "y": 40
-      },
-      "id": 41,
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${ds}"
-          },
-          "expr": "pg_stat_user_tables_n_dead_tup{datname=\"$datname\",environment=~\"$environment\",cluster=~\"$cluster\",relname=~\"execution_entity|execution_data|workflow_statistics|insights_raw\"}",
-          "legendFormat": "{{relname}}",
-          "refId": "A"
-        }
-      ],
-      "title": "Dead tuples on hot tables",
-      "type": "timeseries"
-    },
-    {
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${ds}"
-      },
-      "description": "Top 10 tables by rows inserted per second.",
-      "fieldConfig": {
-        "defaults": {
-          "custom": {
-            "drawStyle": "line",
-            "fillOpacity": 8,
-            "lineWidth": 1,
-            "showPoints": "never"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          },
-          "unit": "ops"
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 12,
-        "y": 40
-      },
-      "id": 42,
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${ds}"
-          },
-          "expr": "topk(10, sum by (relname) (rate(pg_stat_user_tables_n_tup_ins{datname=\"$datname\",environment=~\"$environment\",cluster=~\"$cluster\"}[5m])))",
-          "legendFormat": "{{relname}}",
-          "refId": "A"
-        }
-      ],
-      "title": "Top tables by insert rate",
       "type": "timeseries"
     }
   ],
